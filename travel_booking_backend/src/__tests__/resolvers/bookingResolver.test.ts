@@ -47,13 +47,15 @@ const baseInput = {
 
 // 未認証コンテキスト
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const unauthCtx = { prisma: prismaMock as any, currentUser: null };
+const unauthCtx = { prisma: prismaMock as any, currentUser: null, loaders: {} as any };
 
 // 認証済みコンテキスト（test@example.com）
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ctx = {
   prisma: prismaMock as any,
   currentUser: { id: 'user-1', email: 'test@example.com', name: 'テスト太郎' },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loaders: {} as any,
 };
 
 // ── テスト ────────────────────────────────────────────────────────

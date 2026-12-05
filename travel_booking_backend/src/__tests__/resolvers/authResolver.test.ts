@@ -30,7 +30,8 @@ const mockUser = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ctx = { prisma: prismaMock as any, currentUser: null };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ctx = { prisma: prismaMock as any, currentUser: null, loaders: {} as any };
 
 // ── テスト ────────────────────────────────────────────────────────
 describe('authResolvers', () => {

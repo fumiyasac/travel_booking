@@ -9,6 +9,7 @@ import { healthCheck } from './middleware/healthCheck';
 import { graphqlRateLimiter } from './middleware/rateLimit';
 import { authMiddleware } from './middleware/auth';
 import { requestLoggerPlugin } from './middleware/requestLogger';
+import { createLoaders, AppLoaders } from './dataloaders';
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ export const prisma = new PrismaClient({
 export interface Context {
   prisma: PrismaClient;
   currentUser: { id: string; email: string; name: string } | null;
+  loaders: AppLoaders;
 }
 
 async function main() {
@@ -52,7 +54,8 @@ async function main() {
     authMiddleware,
     expressMiddleware(server, {
       context: async ({ req }): Promise<Context> => {
-        if (!req.user) return { prisma, currentUser: null };
+        const loaders = createLoaders(prisma);
+        if (!req.user) return { prisma, currentUser: null, loaders };
         try {
           const user = await prisma.user.findUnique({ where: { id: req.user.userId } });
           return {
@@ -60,9 +63,10 @@ async function main() {
             currentUser: user
               ? { id: user.id, email: user.email, name: user.name }
               : null,
+            loaders,
           };
         } catch {
-          return { prisma, currentUser: null };
+          return { prisma, currentUser: null, loaders };
         }
       },
     }),
