@@ -33,6 +33,13 @@ function formatBooking(booking: any) {
 }
 
 export const bookingResolvers = {
+  Booking: {
+    // plan include を外し DataLoader でバッチ取得する。
+    // 同一リクエスト内で同じ planId が複数回出ても DB クエリは 1 回に収まる。
+    plan: async (parent: { planId: string }, _: unknown, { loaders }: Context) => {
+      return loaders.planLoader.load(parent.planId);
+    },
+  },
   Query: {
     bookings: async (
       _: unknown,
@@ -43,7 +50,6 @@ export const bookingResolvers = {
       try {
         const bookings = await context.prisma.booking.findMany({
           where: { customerEmail: user.email },
-          include: { plan: { include: { images: { orderBy: { displayOrder: 'asc' as const } } } } },
           orderBy: { createdAt: 'desc' },
         });
         return bookings.map(formatBooking);
@@ -57,7 +63,6 @@ export const bookingResolvers = {
       try {
         const booking = await prisma.booking.findUnique({
           where: { id: args.id },
-          include: { plan: { include: { images: { orderBy: { displayOrder: 'asc' as const } } } } },
         });
         if (!booking) return null;
         return formatBooking(booking);

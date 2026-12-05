@@ -17,16 +17,12 @@ export interface PlanFilterInput {
   sortOrder?: string;
 }
 
+// reviews と itinerary は DataLoader フィールドリゾルバ（TravelPlan.reviews / .itinerary）が担当する。
 const PLAN_INCLUDE = {
   images: { orderBy: { displayOrder: 'asc' as const } },
   highlights: true,
-  itinerary: {
-    orderBy: { dayNumber: 'asc' as const },
-    include: { activities: true },
-  },
   includedItems: true,
   excludedItems: true,
-  reviews: { orderBy: { createdAt: 'desc' as const } },
 };
 
 function buildPlanWhereClause(filter?: PlanFilterInput): Prisma.TravelPlanWhereInput {
@@ -114,15 +110,28 @@ function formatPlan(plan: any) {
     availableTo: plan.availableTo?.toISOString() ?? null,
     createdAt: plan.createdAt.toISOString(),
     updatedAt: plan.updatedAt.toISOString(),
-    reviews: (plan.reviews ?? []).map((r: any) => ({
-      ...r,
-      travelDate: r.travelDate.toISOString(),
-      createdAt: r.createdAt.toISOString(),
-    })),
+    // reviews / itinerary は TravelPlan フィールドリゾルバ経由で DataLoader が解決する
+  };
+}
+
+function formatReview(r: any) {
+  return {
+    ...r,
+    travelDate: r.travelDate.toISOString(),
+    createdAt: r.createdAt.toISOString(),
   };
 }
 
 export const planResolvers = {
+  TravelPlan: {
+    reviews: async (parent: { id: string }, _: unknown, { loaders }: Context) => {
+      const reviews = await loaders.reviewLoader.load(parent.id);
+      return reviews.map(formatReview);
+    },
+    itinerary: async (parent: { id: string }, _: unknown, { loaders }: Context) => {
+      return loaders.itineraryLoader.load(parent.id);
+    },
+  },
   Query: {
     travelPlans: async (
       _: unknown,

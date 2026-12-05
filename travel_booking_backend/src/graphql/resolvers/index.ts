@@ -11,4 +11,6 @@ export const resolvers = {
     ...bookingResolvers.Mutation,
     ...authResolvers.Mutation,
   },
+  TravelPlan: planResolvers.TravelPlan,
+  Booking: bookingResolvers.Booking,
 };
