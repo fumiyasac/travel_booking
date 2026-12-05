@@ -1008,6 +1008,7 @@ flutter test
 | `favorite_viewmodel_test.dart` | 一覧取得・リアルタイム更新・削除・エラー処理 |
 | `booking_history_viewmodel_test.dart` | 初期状態・予約履歴取得・空リスト・エラー処理・未ログイン時の空リスト返却・clearError・二重実行防止 |
 | `recently_viewed_viewmodel_test.dart` | 初期状態・Stream によるプラン一覧取得・空リスト・エラー処理・履歴クリア・clearError・リアクティブ更新 |
+| `auth_state_notifier_test.dart` | 初期状態・login 成功/GraphQLError/NetworkError・register 成功/エラー・logout 後リセット・セッション復元・isLoading 確認・エラー後の再 login でエラークリア |
 
 ### Widget テスト（`test/widgets/`）
 
@@ -1019,6 +1020,7 @@ flutter test
 | `app_error_widget_test.dart` | NetworkError/GraphQLError/ValidationError/UnknownError の各型でアイコン・タイトル・message 表示を検証。onRetry コールバック動作・リトライボタン非表示を確認 |
 | `async_state_builder_test.dart` | ローディング表示・NetworkError/ValidationError エラー表示・コンテンツ描画・emptyBuilder・isLoading+data 同時有効時の既存データ表示・カスタムローディングウィジェット |
 | `booking_step_indicator_test.dart` | totalSteps=3 でステップ 3 つ表示・カスタムラベル表示・currentStep 進行に応じた番号／チェックアイコン切り替え・totalSteps=2 の動作を確認 |
+| `auth_inline_error_test.dart` | NetworkError 固定メッセージ・GraphQLError のバックエンドメッセージ表示・ValidationError/UnknownError・背景色／テキスト色のスタイル検証 |
 
 ### バックエンドテスト（`src/__tests__/`）
 
