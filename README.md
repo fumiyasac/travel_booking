@@ -156,7 +156,11 @@ cp .env.example .env
 DATABASE_URL="mysql://root:password@localhost:3306/travel_booking"
 PORT=4000
 NODE_ENV=development
+JWT_SECRET="your-secret-key-change-in-production"
 ```
+
+> **`JWT_SECRET` について**: `.env.example` に記載されたデフォルト値で開発環境は動作します。  
+> 本番環境では必ず 32 文字以上のランダム文字列に変更してください。
 
 #### Docker でサービスを起動
 
@@ -715,7 +719,7 @@ lib/
 │   │   └── auth/                    # ログイン・登録画面
 │   │       ├── login_screen.dart
 │   │       ├── register_screen.dart
-│   │       └── _auth_helpers.dart   # authTextField / AuthFormHeader / AuthSubmitButton
+│   │       └── _auth_helpers.dart   # authTextField / AuthFormHeader / AuthSubmitButton / AuthInlineError
 │   └── widgets/                     # 共通ウィジェット（async_state_builder / app_error_widget / loading_indicator / rating_stars 等）
 └── preview/                         # Widgetbook Preview 環境（開発用）
     ├── main.dart                    # Widgetbook エントリポイント
@@ -773,6 +777,7 @@ Presentation は Riverpod Provider 経由で Data 層を参照し、Backend に�
 | riverpod_generator | 4.x | `@riverpod` コード生成 |
 | go_router | 18.x | ナビゲーション |
 | SharedPreferences | 2.x | お気に入りのローカル保存 |
+| flutter_secure_storage | 9.x | JWT トークンの安全な保存（iOS Keychain / Android Keystore） |
 | http | 1.x | GraphQL HTTP クライアント |
 | shimmer | 4.x | ローディングアニメーション |
 | mockito | 5.x | テスト用モック生成 |
@@ -794,6 +799,8 @@ Presentation は Riverpod Provider 経由で Data 層を参照し、Backend に�
 | Apollo Server | 5.x | GraphQL サーバー |
 | Prisma | 5.x | ORM |
 | MySQL | 8.0 | データベース |
+| jsonwebtoken | 9.x | JWT 発行・検証 |
+| bcryptjs | 2.x | パスワードハッシュ化 |
 | Docker Compose | — | コンテナ管理 |
 
 ### Riverpod Provider 依存関係
@@ -896,7 +903,23 @@ query GetTravelPlan($id: ID!) {
 ### ミューテーション
 
 ```graphql
-# 予約作成
+# ログイン（JWT を発行）
+mutation Login($input: LoginInput!) {
+  login(input: $input) {
+    token
+    user { id email name }
+  }
+}
+
+# 新規登録（JWT を発行）
+mutation Register($input: RegisterInput!) {
+  register(input: $input) {
+    token
+    user { id email name }
+  }
+}
+
+# 予約作成（要ログイン）
 mutation CreateBooking($input: CreateBookingInput!) {
   createBooking(input: $input) {
     success message
@@ -904,7 +927,7 @@ mutation CreateBooking($input: CreateBookingInput!) {
   }
 }
 
-# 予約キャンセル
+# 予約キャンセル（要ログイン・自分の予約のみ）
 mutation CancelBooking($id: ID!) {
   cancelBooking(id: $id) { success message }
 }

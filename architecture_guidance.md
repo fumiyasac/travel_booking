@@ -8,6 +8,7 @@
 
 1. [システム全体像](#1-システム全体像)
 2. [Mobile アーキテクチャ](#2-mobile-アーキテクチャ)
+   - 2-7. [認証フロー](#2-7-認証フロー)
 3. [Backend アーキテクチャ](#3-backend-アーキテクチャ)
 4. [Mobile ↔ Backend 通信設計](#4-mobile--backend-通信設計)
 5. [テスト戦略](#5-テスト戦略)
@@ -24,7 +25,7 @@ graph LR
             Flutter["Flutter / Dart 3.x"]
         end
         subgraph backend["travel_booking_backend"]
-            Apollo["Apollo Server 4\nport 4000"]
+            Apollo["Apollo Server 5\nport 4000"]
             Prisma["Prisma 5"]
             MySQL["MySQL 8.0"]
             Apollo --> Prisma --> MySQL
@@ -38,7 +39,7 @@ graph LR
 | | Mobile | Backend |
 |---|---|---|
 | 言語 | Dart 3.x | TypeScript 5.x |
-| フレームワーク | Flutter 3.x | Apollo Server 4.x |
+| フレームワーク | Flutter 3.x | Apollo Server 5.x |
 | 状態管理 | Riverpod 3.x | — |
 | 通信 | `dart:io HttpClient`（手書き GraphQL） | — |
 | ローカル永続化 | SharedPreferences | — |
@@ -84,13 +85,18 @@ lib/
 ├── app.dart                              # ProviderScope + MaterialApp.router
 │
 ├── core/
-│   ├── config/graphql_config.dart        # GraphQLHttpClient
+│   ├── auth/
+│   │   ├── auth_service.dart             # flutter_secure_storage トークン管理（@keepAlive）
+│   │   ├── auth_state.dart               # AuthState + AuthStateNotifier（login/register/logout）
+│   │   └── auth_state.g.dart             # build_runner 自動生成
+│   ├── config/graphql_config.dart        # GraphQLHttpClient（authTokenGetter で Bearer 付与）
 │   ├── database/app_database.dart        # FavoritesStorage（SharedPreferences ラッパー）
-│   ├── router/app_router.dart            # go_router ルート定義
+│   ├── router/app_router.dart            # go_router 設定（認証ガード・refreshListenable）
 │   └── theme/app_theme.dart             # テーマ定数
 │
 ├── data/
 │   ├── models/                           # データモデル（手書き fromJson / toJson）
+│   │   ├── auth_user.dart                # AuthUser（id / email / name / token）
 │   │   ├── travel_plan.dart
 │   │   ├── favorite_plan.dart
 │   │   ├── booking.dart
@@ -99,9 +105,13 @@ lib/
 │   │   ├── itinerary_day.dart / itinerary_activity.dart
 │   │   └── review.dart
 │   ├── datasources/
-│   │   ├── remote/travel_plan_remote_datasource.dart   # GraphQL クエリ / ミューテーション
-│   │   └── local/favorite_local_datasource.dart        # SharedPreferences + Stream
+│   │   ├── remote/
+│   │   │   ├── auth_remote_data_source.dart         # Login / Register GraphQL ミューテーション
+│   │   │   └── travel_plan_remote_datasource.dart   # プラン / 予約 GraphQL クエリ
+│   │   └── local/favorite_local_datasource.dart     # SharedPreferences + Stream
 │   └── repositories/
+│       ├── auth_repository.dart                 # インターフェース
+│       ├── auth_repository_impl.dart            # 実装（エラーコードを AppError にマッピング）
 │       ├── travel_plan_repository.dart          # インターフェース
 │       ├── travel_plan_repository_impl.dart     # 実装
 │       ├── favorite_repository.dart             # インターフェース
@@ -118,6 +128,10 @@ lib/
     │   ├── booking_history_viewmodel.dart
     │   └── recently_viewed_viewmodel.dart
     ├── screens/
+    │   ├── auth/                          # 認証画面
+    │   │   ├── login_screen.dart          # ログインフォーム
+    │   │   ├── register_screen.dart       # アカウント登録フォーム
+    │   │   └── _auth_helpers.dart         # authTextField / AuthFormHeader / AuthSubmitButton / AuthInlineError
     │   ├── home/                          # プラン一覧 + フィルター
     │   ├── plan_detail/                   # プラン詳細
     │   ├── booking/                       # 予約フォーム + 完了画面
@@ -160,6 +174,15 @@ freezed は使用せず、すべて手書きの `fromJson` / `toJson` / `copyWit
 
 #### DataSource
 
+**`AuthRemoteDataSource`**
+
+ログイン・登録ミューテーション文字列を `static const` として保持し、`GraphQLHttpClient` 経由で実行します。
+
+| メソッド | GraphQL オペレーション | 戻り値 |
+|---|---|---|
+| `login(email, password)` | `mutation Login` | `(String token, AuthUser user)` ※ Record 型 |
+| `register(email, password, name)` | `mutation Register` | `(String token, AuthUser user)` ※ Record 型 |
+
 **`TravelPlanRemoteDataSource`**
 
 GraphQL のクエリ・ミューテーション文字列を `static const` として保持し、`GraphQLHttpClient` 経由で実行します。
@@ -193,6 +216,7 @@ flowchart TD
 
 | インターフェース | 実装クラス | 主なメソッド |
 |---|---|---|
+| `AuthRepository` | `AuthRepositoryImpl` | `login`, `register`, `logout`, `getCurrentUser`, `getToken` |
 | `TravelPlanRepository` | `TravelPlanRepositoryImpl` | `getPlans`, `getPlan`, `createBooking`, `cancelBooking` |
 | `FavoriteRepository` | `FavoriteRepositoryImpl` | `watchFavorites`, `isFavorite`, `addFavorite`, `removeFavorite`, `clearFavorites` |
 | `RecentlyViewedRepository` | `RecentlyViewedRepositoryImpl` | `watchRecentlyViewed`, `addViewedPlan`, `getRecentlyViewedPlans`, `clearHistory` |
@@ -229,6 +253,8 @@ flowchart TD
 | `FavoritesScreen` | `/favorites` | `ConsumerWidget` |
 | `BookingHistoryScreen` | `/booking-history` | `ConsumerStatefulWidget` |
 | `RecentlyViewedScreen` | `/recently-viewed`（Shell 外） | `ConsumerWidget` |
+| `LoginScreen` | `/login`（Shell 外） | `ConsumerStatefulWidget` |
+| `RegisterScreen` | `/register`（Shell 外） | `ConsumerStatefulWidget` |
 
 ---
 
@@ -243,15 +269,33 @@ flowchart TD
 | Content-Type | `application/json; charset=utf-8` |
 | `persistentConnection` | `false` |
 | `connectionTimeout` | 30 秒 |
-| デフォルト接続先 | `http://192.168.0.130:4000/graphql` |
+| デフォルト接続先（iOS） | `http://localhost:4000/graphql` |
+| デフォルト接続先（Android） | `http://10.0.2.2:4000/graphql`（`Platform.isAndroid` で自動切替） |
 
-接続先 URL は `--dart-define=GRAPHQL_URL=...` で実行時に上書き可能です。
+`authTokenGetter` に `AuthService.getToken` を渡すことで、リクエスト毎に `Authorization: Bearer <token>` ヘッダーを付与します。トークン取得（Keychain アクセス）は TCP 接続を開く前に実行し、iOS でのプラットフォームチャネル / ネットワーク競合を回避しています。
 
 | 実行環境 | URL |
 |---|---|
-| iOS シミュレーター | `http://localhost:4000/graphql` |
-| Android エミュレーター | `http://10.0.2.2:4000/graphql` |
-| 実機 | `http://<ホスト PC の IP>:4000/graphql` |
+| iOS シミュレーター | `http://localhost:4000/graphql`（自動） |
+| Android エミュレーター | `http://10.0.2.2:4000/graphql`（自動） |
+| 実機 | `http://<ホスト PC の IP>:4000/graphql`（手動設定） |
+
+#### `AuthService`
+
+`flutter_secure_storage` を使ってトークンとユーザー情報を iOS Keychain / Android Keystore に保存します。
+
+| キー | 保存内容 |
+|---|---|
+| `auth_token` | JWT（文字列） |
+| `auth_user` | AuthUser の JSON シリアライズ |
+
+```dart
+// 主なメソッド
+Future<void> saveAuth(String token, AuthUser user)  // ログイン / 登録後に呼ぶ
+Future<String?> getToken()                           // GraphQLHttpClient に authTokenGetter として渡す
+Future<AuthUser?> restoreSession()                   // アプリ起動時に AuthStateNotifier.build() が呼ぶ
+Future<void> logout()                                // 両キーを削除して _currentUser をクリア
+```
 
 #### `FavoritesStorage`
 
@@ -366,7 +410,63 @@ flowchart TD
 
 ---
 
-### 2-7. ナビゲーション（go_router 14.x）
+### 2-7. 認証フロー
+
+#### 登録 / ログイン
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Screen as LoginScreen / RegisterScreen
+    participant Notifier as AuthStateNotifier
+    participant Repo as AuthRepositoryImpl
+    participant DS as AuthRemoteDataSource
+    participant Backend as Apollo Server
+    participant Storage as AuthService (Keychain)
+
+    User->>Screen: メール / パスワード入力 → 送信
+    Screen->>Notifier: login() / register()
+    Notifier->>Repo: login(email, password)
+    Repo->>DS: mutate(loginMutation)
+    DS->>Backend: POST /graphql { mutation Login }
+    Backend-->>DS: { token, user }
+    DS-->>Repo: (token, AuthUser)
+    Repo->>Storage: saveAuth(token, user)
+    Repo-->>Notifier: AuthUser
+    Notifier-->>Screen: state.isLoggedIn = true
+    Screen->>Screen: context.go(redirectTo)
+```
+
+#### アプリ起動時のセッション復元
+
+```mermaid
+sequenceDiagram
+    participant App as app.dart (ProviderScope)
+    participant Notifier as AuthStateNotifier.build()
+    participant Storage as AuthService (Keychain)
+
+    App->>Notifier: build() で _restoreSession() 呼び出し
+    Notifier->>Storage: restoreSession()
+    Storage-->>Notifier: AuthUser? (null = 未ログイン)
+    Notifier-->>App: state.isLoggedIn = true / false
+```
+
+#### 認証が必要なルートへのリダイレクト
+
+GoRouter の `redirect` コールバックが `refreshListenable`（`loginNotifier`）の変化を検知して再評価します。
+
+```
+未ログイン状態で /booking-history または /plan/:id/booking にアクセス
+  → redirect: /login?from=<元のパス>
+ログイン後
+  → redirect: from パラメータが示す元のパスへ復帰
+```
+
+認証が必要なルートは `_requiresAuth(path)` で判定します（現在: `/booking-history` と `/plan/:id/booking`）。
+
+---
+
+### 2-8. ナビゲーション（go_router 14.x）
 
 `StatefulShellRoute.indexedStack` でボトムナビ 3 タブを実装しています。
 
@@ -408,7 +508,7 @@ graph TD
 
 ---
 
-### 2-8. データフロー
+### 2-9. データフロー
 
 #### プラン一覧取得（ページネーション付き）
 
@@ -750,13 +850,25 @@ HTTP POST に GraphQL リクエストを乗せる方式です。Apollo Client �
 
 ### エラーハンドリング
 
-| 条件 | 処理 |
-|---|---|
-| HTTP ステータスが 200 以外 | `Exception('GraphQL request failed: {status}')` をスロー |
-| レスポンスに `errors` フィールドあり | `errors[].message` を結合して `Exception` をスロー |
-| ネットワーク接続不可 | `dart:io` の例外がそのまま伝播 |
+| 条件 | `GraphQLHttpClient` の処理 | Repository でのマッピング |
+|---|---|---|
+| HTTP ステータスが 200 以外 | `Exception('GraphQL request failed: {status}')` をスロー | `catch (e)` → `GraphQLError(message)` |
+| レスポンスに `errors` フィールドあり | `errors[0].extensions.code` を抽出して `GraphQLResponseException(message, code: code)` をスロー | `on GraphQLResponseException` → `GraphQLError(message, code: code)` |
+| ネットワーク接続不可 | `SocketException` がそのまま伝播 | `on SocketException` → `NetworkError()` |
 
-例外は各 ViewModel の `catch` ブロックで捕捉され、`state.error` にセットされます。
+各 Repository の catch チェーン順は **`SocketException` → `HttpException` → `GraphQLResponseException` → `AppError` (rethrow) → `catch (e)`** です。  
+`AuthStateNotifier._doAuth()` と各 ViewModel の catch ブロックが `AppError` を検知して `state.error` にセットします。
+
+#### バックエンドの GraphQL エラーコード
+
+| code | 意味 | 発生箇所 |
+|---|---|---|
+| `UNAUTHORIZED` | メール / パスワード不一致 | `authResolver.login` |
+| `CONFLICT` | メールアドレス重複 | `authResolver.register` |
+| `UNAUTHENTICATED` | 認証トークンなし / 無効 | `requireAuth()` ヘルパー |
+| `VALIDATION_ERROR` | 入力値バリデーション失敗（Zod） | `validate()` ヘルパー |
+| `NOT_FOUND` | 対象リソースが存在しない | 各 Resolver |
+| `INTERNAL_SERVER_ERROR` | 未分類のサーバーエラー | `formatError` フォールバック |
 
 ### スキーマ変更時の更新順序
 
