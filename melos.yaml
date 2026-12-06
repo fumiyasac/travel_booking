@@ -68,3 +68,17 @@ scripts:
   setup-hooks:
     description: Git pre-commit フックを有効化する（初回セットアップ時に一度だけ実行）
     run: git config core.hooksPath .githooks && chmod +x .githooks/pre-commit && echo "✅ pre-commit フックを有効化しました"
+
+  test:e2e:setup:
+    description: E2E テスト用 Docker 環境を起動しシードデータを投入する
+    run: bash scripts/e2e-setup.sh
+
+  test:e2e:teardown:
+    description: E2E テスト用 Docker 環境を停止・削除する
+    run: bash scripts/e2e-teardown.sh
+
+  test:e2e:
+    description: E2E テストを実行する（事前に test:e2e:setup の実行と接続デバイスが必要）
+    exec: flutter test integration_test/app_test.dart --dart-define=GRAPHQL_URL=http://localhost:4001/graphql
+    packageFilters:
+      dirExists: integration_test

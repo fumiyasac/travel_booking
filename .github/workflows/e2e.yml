@@ -1,0 +1,113 @@
+name: E2E Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: 'Flutter バージョン'
+        required: false
+        default: '3.50.0'
+  schedule:
+    # 毎日 JST 03:00（UTC 18:00）に実行
+    - cron: '0 18 * * *'
+
+jobs:
+  e2e:
+    name: Flutter E2E (Android Emulator)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── バックエンド起動 ─────────────────────────────────────────
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: travel_booking_backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: travel_booking_backend
+        run: npm ci
+
+      - name: Start E2E Docker Compose (MySQL + Backend)
+        working-directory: travel_booking_backend
+        run: docker compose -f docker-compose.e2e.yml up -d --build
+
+      - name: Wait for E2E backend to be healthy
+        run: |
+          RETRIES=30
+          until curl -s http://localhost:4001/health | grep -q '"status"'; do
+            RETRIES=$((RETRIES - 1))
+            if [ "$RETRIES" -le 0 ]; then
+              echo "バックエンドの起動タイムアウト"
+              docker compose -f travel_booking_backend/docker-compose.e2e.yml logs
+              exit 1
+            fi
+            echo "バックエンド待機中... (残り ${RETRIES} 回)"
+            sleep 5
+          done
+
+      - name: Run DB migrations for E2E
+        working-directory: travel_booking_backend
+        env:
+          DATABASE_URL: mysql://root:password@127.0.0.1:3307/travel_booking_e2e
+        run: npx prisma migrate deploy
+
+      - name: Seed E2E test data
+        working-directory: travel_booking_backend
+        env:
+          DATABASE_URL: mysql://root:password@127.0.0.1:3307/travel_booking_e2e
+        run: npx ts-node prisma/seed.e2e.ts
+
+      # ── Flutter セットアップ ──────────────────────────────────────
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ inputs.flutter_version || '3.50.0' }}
+          channel: stable
+          cache: true
+
+      - name: Install root dependencies
+        run: dart pub get
+
+      - name: Activate melos globally
+        run: dart pub global activate melos
+
+      - name: Add pub-cache bin to PATH
+        run: echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
+
+      - name: Bootstrap melos
+        run: melos bootstrap
+
+      - name: Generate code (build_runner)
+        run: melos run build_runner
+
+      # ── Android エミュレータ起動 ──────────────────────────────────
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run E2E tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            cd travel_booking_mobile
+            flutter test integration_test/app_test.dart \
+              --dart-define=GRAPHQL_URL=http://10.0.2.2:4001/graphql \
+              --reporter expanded
+
+      # ── クリーンアップ ───────────────────────────────────────────
+      - name: Stop E2E Docker Compose
+        if: always()
+        working-directory: travel_booking_backend
+        run: docker compose -f docker-compose.e2e.yml down --volumes --remove-orphans
