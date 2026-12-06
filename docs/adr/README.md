@@ -30,4 +30,14 @@ NNN-kebab-case-title.md
 
 | 番号 | タイトル | ステータス |
 |---|---|---|
+| [ADR-001](001-riverpod-state-management.md) | 状態管理に Riverpod を採用した理由 | 承認済み |
+| [ADR-002](002-gorouter-navigation.md) | ナビゲーションに go_router を採用した理由 | 承認済み |
+| [ADR-003](003-graphql-api-design.md) | API 通信に GraphQL を採用した理由 | 承認済み |
+| [ADR-004](004-sealed-class-error-handling.md) | エラーハンドリングに sealed class を採用した理由 | 承認済み |
+| [ADR-005](005-prisma-orm.md) | ORM に Prisma を採用した理由 | 承認済み |
+| [ADR-006](006-freezed-not-adopted.md) | データモデルに freezed を採用しなかった理由 | 承認済み |
 | [ADR-007](007-mvvm-repository-pattern.md) | MVVM + Repository パターンの採用 | 承認済み |
+| [ADR-008](008-validation-strategy.md) | バリデーション戦略（二層バリデーション） | 承認済み |
+| [ADR-009](009-melos-monorepo.md) | モノレポ管理に Melos を採用した理由 | 承認済み |
+| [ADR-010](010-claude-code-skill-design.md) | Claude Code スキル設計方針 | 承認済み |
+| [ADR-011](011-authentication-authorization.md) | 認証・認可の設計方針 | 承認済み |
