@@ -110,7 +110,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1, false));
 
       final notifier = container.read(planListViewModelProvider.notifier);
       final future = notifier.loadPlans();
@@ -131,7 +131,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1, false));
 
       await container.read(planListViewModelProvider.notifier).loadPlans();
 
@@ -166,7 +166,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1], 1, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1], 1, false, 1, false));
 
       const newFilter = PlanFilter(category: 'city', region: 'アジア');
       await container
@@ -186,7 +186,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1, false));
 
       const customFilter = PlanFilter(category: 'city');
       await container
@@ -206,7 +206,7 @@ void main() {
           page: 1,
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1], 2, true, 2));
+      ).thenAnswer((_) async => ([mockPlan1], 2, true, 2, false));
 
       when(
         mockRepository.getPlans(
@@ -214,7 +214,7 @@ void main() {
           page: 2,
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan2], 2, false, 2));
+      ).thenAnswer((_) async => ([mockPlan2], 2, false, 2, false));
 
       await container.read(planListViewModelProvider.notifier).loadPlans();
       await container.read(planListViewModelProvider.notifier).loadMore();
@@ -234,7 +234,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1, mockPlan2], 2, false, 1, false));
 
       await container.read(planListViewModelProvider.notifier).loadPlans();
 
@@ -258,7 +258,7 @@ void main() {
           page: anyNamed('page'),
           pageSize: anyNamed('pageSize'),
         ),
-      ).thenAnswer((_) async => ([mockPlan1], 1, false, 1));
+      ).thenAnswer((_) async => ([mockPlan1], 1, false, 1, false));
 
       await container
           .read(planListViewModelProvider.notifier)
