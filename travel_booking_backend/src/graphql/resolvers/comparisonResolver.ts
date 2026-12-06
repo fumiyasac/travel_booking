@@ -9,7 +9,7 @@ export const comparisonResolvers = {
     comparePlans: async (
       _: unknown,
       args: { ids: string[] },
-      { loaders }: Context,
+      { prisma }: Context,
     ) => {
       if (args.ids.length === 0) {
         throw new GraphQLError('少なくとも1つのプランIDを指定してください', {
@@ -22,12 +22,10 @@ export const comparisonResolvers = {
         });
       }
 
-      const results = await loaders.planLoader.loadMany(args.ids);
-      return results
-        .filter(
-          (p): p is NonNullable<typeof p> => p !== null && !(p instanceof Error),
-        )
-        .map(formatPlan);
+      const plans = await prisma.travelPlan.findMany({
+        where: { id: { in: args.ids } },
+      });
+      return plans.map(formatPlan);
     },
   },
 };
