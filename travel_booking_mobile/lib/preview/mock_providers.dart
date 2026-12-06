@@ -66,11 +66,11 @@ class FakeTravelPlanRepository implements TravelPlanRepository {
   }
 
   @override
-  Future<(List<TravelPlan>, int, bool, int)> getPlans({
+  Future<(List<TravelPlan>, int, bool, int, bool)> getPlans({
     PlanFilter? filter,
     int page = 1,
     int pageSize = 20,
-  }) async => (const <TravelPlan>[], 0, false, 1);
+  }) async => (const <TravelPlan>[], 0, false, 1, false);
 
   @override
   Future<Booking> createBooking({

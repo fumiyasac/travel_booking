@@ -1010,6 +1010,18 @@ flutter test
 | `recently_viewed_viewmodel_test.dart` | 初期状態・Stream によるプラン一覧取得・空リスト・エラー処理・履歴クリア・clearError・リアクティブ更新 |
 | `auth_state_notifier_test.dart` | 初期状態・login 成功/GraphQLError/NetworkError・register 成功/エラー・logout 後リセット・セッション復元・isLoading 確認・エラー後の再 login でエラークリア |
 
+### DataSource テスト（`test/datasources/`）
+
+| テストファイル | テスト内容 |
+|---|---|
+| `plan_cache_datasource_test.dart` | savePlans・getCachedPlans（有効/期限切れ）・isPlansListCacheValid・savePlan・getCachedPlan・clearCache |
+
+### Repository テスト（`test/repositories/`）
+
+| テストファイル | テスト内容 |
+|---|---|
+| `travel_plan_repository_cache_test.dart` | オンライン時リモート取得・キャッシュ保存（page=1 のみ）・page=2 では保存しない・フィルタ付きでは保存しない・オフライン時キャッシュ返却・キャッシュなし時 NetworkError・SocketException → NetworkError |
+
 ### Widget テスト（`test/widgets/`）
 
 | テストファイル | テスト内容 |

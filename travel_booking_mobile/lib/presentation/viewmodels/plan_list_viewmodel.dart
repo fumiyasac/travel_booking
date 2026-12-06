@@ -4,9 +4,12 @@ import '../../core/auth/auth_service.dart';
 import '../../core/config/graphql_client_interface.dart';
 import '../../core/config/graphql_config.dart';
 import '../../core/database/app_database.dart';
+import '../../core/database/plan_cache_storage.dart';
 import '../../core/database/recently_viewed_storage.dart';
 import '../../core/error/app_error.dart';
+import '../../core/network/connectivity_service.dart';
 import '../../data/datasources/local/favorite_local_datasource.dart';
+import '../../data/datasources/local/plan_cache_datasource.dart';
 import '../../data/datasources/local/recently_viewed_local_data_source.dart';
 import '../../data/datasources/remote/travel_plan_remote_datasource.dart';
 import '../../data/models/plan_filter.dart';
@@ -42,10 +45,27 @@ TravelPlanRemoteDataSource travelPlanRemoteDataSource(Ref ref) {
   return TravelPlanRemoteDataSource(ref.watch(graphQLHttpClientProvider));
 }
 
+@Riverpod(keepAlive: true)
+PlanCacheStorage planCacheStorage(Ref ref) {
+  return PlanCacheStorage();
+}
+
+@Riverpod(keepAlive: true)
+PlanCacheDataSource planCacheDataSource(Ref ref) {
+  return PlanCacheDataSource(ref.watch(planCacheStorageProvider));
+}
+
+@Riverpod(keepAlive: true)
+ConnectivityService connectivityService(Ref ref) {
+  return ConnectivityService();
+}
+
 @riverpod
 TravelPlanRepository travelPlanRepository(Ref ref) {
   return TravelPlanRepositoryImpl(
     ref.watch(travelPlanRemoteDataSourceProvider),
+    ref.watch(planCacheDataSourceProvider),
+    ref.watch(connectivityServiceProvider),
   );
 }
 
@@ -104,6 +124,7 @@ class PlanListState {
   final bool hasNextPage;
   final int totalCount;
   final int totalPages;
+  final bool isOfflineCache;
 
   const PlanListState({
     this.plans = const [],
@@ -115,6 +136,7 @@ class PlanListState {
     this.hasNextPage = false,
     this.totalCount = 0,
     this.totalPages = 1,
+    this.isOfflineCache = false,
   });
 
   PlanListState copyWith({
@@ -127,6 +149,7 @@ class PlanListState {
     bool? hasNextPage,
     int? totalCount,
     int? totalPages,
+    bool? isOfflineCache,
     bool clearError = false,
   }) {
     return PlanListState(
@@ -139,6 +162,7 @@ class PlanListState {
       hasNextPage: hasNextPage ?? this.hasNextPage,
       totalCount: totalCount ?? this.totalCount,
       totalPages: totalPages ?? this.totalPages,
+      isOfflineCache: isOfflineCache ?? this.isOfflineCache,
     );
   }
 }
@@ -166,7 +190,13 @@ class PlanListViewModel extends _$PlanListViewModel {
 
     try {
       final repo = ref.read(travelPlanRepositoryProvider);
-      final (plans, totalCount, hasNextPage, totalPages) = await repo.getPlans(
+      final (
+        plans,
+        totalCount,
+        hasNextPage,
+        totalPages,
+        isFromCache,
+      ) = await repo.getPlans(
         filter: state.filter,
         page: 1,
         pageSize: _pageSize,
@@ -179,6 +209,7 @@ class PlanListViewModel extends _$PlanListViewModel {
         totalPages: totalPages,
         currentPage: 1,
         isLoading: false,
+        isOfflineCache: isFromCache,
       );
     } catch (e, st) {
       // ignore: avoid_print
@@ -198,7 +229,7 @@ class PlanListViewModel extends _$PlanListViewModel {
     try {
       final repo = ref.read(travelPlanRepositoryProvider);
       final nextPage = state.currentPage + 1;
-      final (newPlans, totalCount, hasNextPage, totalPages) = await repo
+      final (newPlans, totalCount, hasNextPage, totalPages, _) = await repo
           .getPlans(filter: state.filter, page: nextPage, pageSize: _pageSize);
 
       state = state.copyWith(

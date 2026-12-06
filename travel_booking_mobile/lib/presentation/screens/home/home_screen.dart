@@ -199,6 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Column(
       children: [
+        if (state.isOfflineCache) _buildOfflineBanner(),
         if (state.filter.hasActiveFilters) _buildFilterSummary(state),
         Expanded(
           child: ListView.builder(
@@ -227,6 +228,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildOfflineBanner() {
+    return Container(
+      width: double.infinity,
+      color: Colors.orange.shade700,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: const Row(
+        children: [
+          Icon(Icons.wifi_off, color: Colors.white, size: 16),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'オフラインモード：キャッシュされたデータを表示しています',
+              style: TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

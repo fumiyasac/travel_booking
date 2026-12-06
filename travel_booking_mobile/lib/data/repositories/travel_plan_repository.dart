@@ -3,7 +3,7 @@ import '../models/booking.dart';
 import '../models/plan_filter.dart';
 
 abstract class TravelPlanRepository {
-  Future<(List<TravelPlan>, int, bool, int)> getPlans({
+  Future<(List<TravelPlan>, int, bool, int, bool)> getPlans({
     PlanFilter? filter,
     int page = 1,
     int pageSize = 20,
