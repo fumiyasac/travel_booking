@@ -91,6 +91,9 @@ class FakeTravelPlanRepository implements TravelPlanRepository {
 
   @override
   Future<List<Booking>> fetchBookings(String customerEmail) async => const [];
+
+  @override
+  Future<List<TravelPlan>> comparePlans(List<String> ids) async => const [];
 }
 
 /// PlanDetailScreen / PlanListScreen などの Screen Preview 用 override リスト。

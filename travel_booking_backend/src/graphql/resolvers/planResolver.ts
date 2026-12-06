@@ -92,7 +92,7 @@ function buildOrderByClause(
   }
 }
 
-function parseTags(tagsJson: string): string[] {
+export function parseTags(tagsJson: string): string[] {
   try {
     return JSON.parse(tagsJson) as string[];
   } catch {
@@ -100,7 +100,7 @@ function parseTags(tagsJson: string): string[] {
   }
 }
 
-function formatPlan(plan: any) {
+export function formatPlan(plan: any) {
   return {
     ...plan,
     tags: parseTags(plan.tags),

@@ -1009,6 +1009,7 @@ flutter test
 | `booking_history_viewmodel_test.dart` | 初期状態・予約履歴取得・空リスト・エラー処理・未ログイン時の空リスト返却・clearError・二重実行防止 |
 | `recently_viewed_viewmodel_test.dart` | 初期状態・Stream によるプラン一覧取得・空リスト・エラー処理・履歴クリア・clearError・リアクティブ更新 |
 | `auth_state_notifier_test.dart` | 初期状態・login 成功/GraphQLError/NetworkError・register 成功/エラー・logout 後リセット・セッション復元・isLoading 確認・エラー後の再 login でエラークリア |
+| `comparison_viewmodel_test.dart` | 初期状態・addPlan/removePlan/togglePlan・重複追加防止・4件上限・clearAll・contains/isFull・loadPlans 成功/失敗/空選択・clearError |
 
 ### DataSource テスト（`test/datasources/`）
 

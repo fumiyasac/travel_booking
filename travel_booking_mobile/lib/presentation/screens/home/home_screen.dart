@@ -9,6 +9,7 @@ import '../../../core/auth/auth_state.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../presentation/viewmodels/comparison_viewmodel.dart';
 import '../../../presentation/viewmodels/plan_list_viewmodel.dart';
 import '../../../presentation/widgets/app_error_widget.dart';
 import 'widgets/filter_bottom_sheet.dart';
@@ -59,6 +60,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(planListViewModelProvider);
     final authState = ref.watch(authStateProvider);
+
+    final compState = ref.watch(comparisonViewModelProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -169,6 +172,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
         ],
       ),
+      floatingActionButton: compState.selectedIds.isNotEmpty
+          ? FloatingActionButton.extended(
+              backgroundColor: AppTheme.accentColor,
+              icon: const Icon(Icons.compare_arrows, color: Colors.white),
+              label: Text(
+                '比較する（${compState.selectedIds.length}件）',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: () {
+                ref.read(comparisonViewModelProvider.notifier).loadPlans();
+                context.push('/compare');
+              },
+            )
+          : null,
       body: RefreshIndicator(
         color: AppTheme.primaryColor,
         onRefresh: () => ref

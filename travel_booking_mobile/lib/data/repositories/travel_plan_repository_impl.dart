@@ -149,6 +149,23 @@ class TravelPlanRepositoryImpl implements TravelPlanRepository {
   }
 
   @override
+  Future<List<TravelPlan>> comparePlans(List<String> ids) async {
+    try {
+      return await _remoteDataSource.comparePlans(ids);
+    } on SocketException {
+      throw const NetworkError();
+    } on HttpException catch (e) {
+      throw NetworkError(e.message.isNotEmpty ? e.message : '通信エラーが発生しました');
+    } on GraphQLResponseException catch (e) {
+      throw GraphQLError(e.message);
+    } on AppError {
+      rethrow;
+    } catch (e) {
+      throw GraphQLError(e.toString().replaceAll('Exception: ', ''));
+    }
+  }
+
+  @override
   Future<List<Booking>> fetchBookings(String customerEmail) async {
     try {
       return await _remoteDataSource.fetchBookings(customerEmail);

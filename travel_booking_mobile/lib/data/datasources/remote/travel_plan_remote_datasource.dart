@@ -47,6 +47,19 @@ class TravelPlanRemoteDataSource {
     }
   ''';
 
+  static const _comparePlansQuery = r'''
+    query ComparePlans($ids: [ID!]!) {
+      comparePlans(ids: $ids) {
+        id title description destination country region
+        latitude longitude price discountPrice effectivePrice
+        durationDays maxParticipants currentBookings availableSpots
+        category difficulty rating reviewCount isAvailable
+        language tags createdAt
+        images { id url caption isPrimary displayOrder }
+      }
+    }
+  ''';
+
   static const _createBookingMutation = r'''
     mutation CreateBooking($input: CreateBookingInput!) {
       createBooking(input: $input) {
@@ -122,6 +135,20 @@ class TravelPlanRemoteDataSource {
     if (result == null) throw Exception('プランが見つかりません');
 
     return TravelPlan.fromJson(result);
+  }
+
+  Future<List<TravelPlan>> comparePlans(List<String> ids) async {
+    final data = await _client.query(
+      document: _comparePlansQuery,
+      variables: {'ids': ids},
+    );
+
+    final list = data['comparePlans'] as List<dynamic>?;
+    if (list == null) throw Exception('比較データの取得に失敗しました');
+
+    return list
+        .map((p) => TravelPlan.fromJson(p as Map<String, dynamic>))
+        .toList();
   }
 
   Future<Booking> createBooking({

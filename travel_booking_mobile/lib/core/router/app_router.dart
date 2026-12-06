@@ -11,6 +11,7 @@ import '../../presentation/screens/booking_history/booking_history_screen.dart';
 import '../../presentation/screens/favorites/favorites_screen.dart';
 import '../../presentation/screens/home/home_screen.dart';
 import '../../presentation/screens/plan_detail/plan_detail_screen.dart';
+import '../../presentation/screens/comparison/comparison_screen.dart';
 import '../../presentation/screens/recently_viewed/recently_viewed_screen.dart';
 
 part 'app_router.g.dart';
@@ -151,6 +152,11 @@ GoRouter appRouter(Ref ref) {
             numberOfPeople: extra?['numberOfPeople'] as int? ?? 1,
           );
         },
+      ),
+      GoRoute(
+        path: '/compare',
+        name: 'compare',
+        builder: (context, state) => const ComparisonScreen(),
       ),
       GoRoute(
         path: '/login',
