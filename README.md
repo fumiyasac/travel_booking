@@ -715,7 +715,7 @@ lib/
 │       └── auth_repository_impl.dart   # AuthRepositoryImpl（エラーハンドリング含む）
 ├── presentation/
 │   ├── viewmodels/                  # @riverpod AsyncNotifier（.g.dart は自動生成）
-│   ├── screens/                     # home / plan_detail / booking / favorites / booking_history / recently_viewed / auth
+│   ├── screens/                     # home / plan_detail / booking / favorites / booking_history / recently_viewed / auth / comparison
 │   │   └── auth/                    # ログイン・登録画面
 │   │       ├── login_screen.dart
 │   │       ├── register_screen.dart
