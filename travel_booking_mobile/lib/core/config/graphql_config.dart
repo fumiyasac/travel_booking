@@ -5,6 +5,9 @@ import 'package:http/http.dart' as http;
 
 import 'graphql_client_interface.dart';
 
+// E2E テスト時に --dart-define=GRAPHQL_URL=http://localhost:4001/graphql で上書き可能
+const String _kGraphQLUrlOverride = String.fromEnvironment('GRAPHQL_URL');
+
 class GraphQLHttpClient implements GraphQLClientInterface {
   final String _baseUrl;
   final http.Client? _httpClient;
@@ -16,9 +19,11 @@ class GraphQLHttpClient implements GraphQLClientInterface {
     Future<String?> Function()? authTokenGetter,
   }) : _baseUrl =
            baseUrl ??
-           (Platform.isAndroid
-               ? 'http://10.0.2.2:4000/graphql'
-               : 'http://localhost:4000/graphql'),
+           (_kGraphQLUrlOverride.isNotEmpty
+               ? _kGraphQLUrlOverride
+               : (Platform.isAndroid
+                     ? 'http://10.0.2.2:4000/graphql'
+                     : 'http://localhost:4000/graphql')),
        _httpClient = client,
        _tokenGetter = authTokenGetter;
 
