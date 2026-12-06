@@ -2,6 +2,7 @@ export const typeDefs = `#graphql
   type Query {
     travelPlans(filter: PlanFilterInput, page: Int, pageSize: Int): TravelPlansResult!
     travelPlan(id: ID!): TravelPlan
+    comparePlans(ids: [ID!]!): [TravelPlan!]!
     bookings(customerEmail: String): [Booking!]!
     booking(id: ID!): Booking
   }

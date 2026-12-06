@@ -10,6 +10,7 @@ import '../../../data/models/itinerary_day.dart';
 import '../../../data/models/review.dart';
 import '../../../data/models/travel_plan.dart';
 import '../../../presentation/viewmodels/plan_detail_viewmodel.dart';
+import '../../../presentation/viewmodels/comparison_viewmodel.dart';
 import '../../../presentation/widgets/async_state_builder.dart';
 import '../../../presentation/widgets/loading_indicator.dart';
 import '../../../presentation/widgets/plan_map_view.dart';
@@ -91,6 +92,25 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
             : Container(color: AppTheme.dividerColor),
       ),
       actions: [
+        Consumer(
+          builder: (context, ref, _) {
+            final compState = ref.watch(comparisonViewModelProvider);
+            final isSelected = compState.contains(plan.id);
+            final isFull = compState.isFull && !isSelected;
+            return IconButton(
+              tooltip: isSelected ? '比較から削除' : (isFull ? '比較は最大4件です' : '比較に追加'),
+              icon: Icon(
+                isSelected ? Icons.compare_arrows : Icons.add_chart_outlined,
+                color: isSelected ? AppTheme.accentColor : Colors.white,
+              ),
+              onPressed: isFull
+                  ? null
+                  : () => ref
+                        .read(comparisonViewModelProvider.notifier)
+                        .togglePlan(plan.id),
+            );
+          },
+        ),
         IconButton(
           icon: state.isFavoriteLoading
               ? const SizedBox(

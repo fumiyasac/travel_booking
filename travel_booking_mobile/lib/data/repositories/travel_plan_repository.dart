@@ -25,4 +25,6 @@ abstract class TravelPlanRepository {
   Future<void> cancelBooking(String bookingId);
 
   Future<List<Booking>> fetchBookings(String customerEmail);
+
+  Future<List<TravelPlan>> comparePlans(List<String> ids);
 }
