@@ -1,4 +1,5 @@
 import { ApolloServer } from '@apollo/server';
+import { ApolloServerPluginLandingPageLocalDefault, ApolloServerPluginLandingPageProductionDefault } from '@apollo/server/plugin/landingPage/default';
 import { expressMiddleware } from '@as-integrations/express4';
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
@@ -30,7 +31,12 @@ async function main() {
   const server = new ApolloServer<Context>({
     typeDefs,
     resolvers,
-    plugins: [requestLoggerPlugin],
+    plugins: [
+      requestLoggerPlugin,
+      process.env.NODE_ENV === 'production'
+        ? ApolloServerPluginLandingPageProductionDefault({ footer: false })
+        : ApolloServerPluginLandingPageLocalDefault({ footer: false }),
+    ],
     formatError: (formattedError, error) => {
       console.error('GraphQL Error:', error);
       return {
@@ -46,6 +52,7 @@ async function main() {
 
   await server.start();
 
+  app.get('/', (_, res) => res.redirect('/graphql'));
   app.get('/health', healthCheck);
 
   app.use(
